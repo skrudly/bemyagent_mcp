@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>근거 검증 전화 응대 MCP · 시연</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1f1f1d;--mu:#5f5e5a;--bd:#d9d7cf;--ac:#0f6e56;--acbg:#e1f5ee;--ok:#3b6d11;--okbg:#eaf3de;--wn:#854f0b;--wnbg:#faeeda;--er:#a32d2d;--erbg:#fcebeb;--gr:#5f5e5a;--grbg:#f1efe8}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1a;--card:#262624;--tx:#ecebe5;--mu:#a9a79f;--bd:#3d3d3a;--ac:#5dcaa5;--acbg:#04342c;--ok:#c0dd97;--okbg:#173404;--wn:#fac775;--wnbg:#412402;--er:#f7c1c1;--erbg:#501313;--gr:#b4b2a9;--grbg:#2c2c2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{padding:18px 24px 10px;border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:20px;font-weight:600}
+.note{margin:6px 0 0;color:var(--mu);font-size:13px}
+main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:16px 24px;max-width:1200px;margin:0 auto}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+select,textarea,input[type=text]{width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);padding:8px 10px;font:inherit}
+textarea{min-height:150px;resize:vertical}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tab,.btn,.ex{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.tab.on{background:var(--acbg);border-color:var(--ac);color:var(--ac)}
+.btn.main{background:var(--ac);border-color:var(--ac);color:var(--card);font-weight:600;padding:9px 16px}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.exs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ex{text-align:left;font-size:13px}
+.ex small{display:block;color:var(--mu)}
+.badge{display:inline-block;border-radius:6px;padding:2px 9px;font-size:13px;font-weight:600}
+.pass,.supported{background:var(--okbg);color:var(--ok)}
+.warn{background:var(--wnbg);color:var(--wn)}
+.fail,.contradicted,.outdated{background:var(--erbg);color:var(--er)}
+.unverifiable,.none{background:var(--grbg);color:var(--gr)}
+.big{font-size:18px;padding:4px 14px}
+.meta{color:var(--mu);font-size:13px;margin:6px 0}
+.item{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:10px 0}
+.item .who{font-size:12px;color:var(--mu)}
+.item .t{margin:2px 0 6px;font-weight:600}
+.quote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--ac);background:var(--acbg);border-radius:0 6px 6px 0;font-size:14px}
+.quote small{display:block;color:var(--mu)}
+.fix{margin:6px 0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--bd);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:var(--grbg);font-weight:600}
+pre{white-space:pre-wrap;margin:4px 0;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;font:13px/1.5 inherit}
+h3{margin:16px 0 4px;font-size:15px;font-weight:600}
+.err{color:var(--er)}
+.empty{color:var(--mu);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>근거 검증 전화 응대 MCP · 시연 화면</h1>
+  <p class="note">모든 문서는 가상 데이터입니다. 이 화면은 에이전트를 거치지 않고 MCP 서버의 규칙 엔진(모델 호출 없음)을 직접 호출합니다. 같은 입력과 같은 문서면 같은 결과와 같은 trace_id가 나옵니다.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="tabs">
+      <button class="tab on" id="tab-review" type="button">통화 대본 검토</button>
+      <button class="tab" id="tab-answer" type="button">질문에 근거 답변</button>
+    </div>
+    <label for="kb">문서 묶음</label>
+    <select id="kb"></select>
+    <div id="kbdocs" class="meta"></div>
+    <div id="spk-wrap">
+      <label for="spk">검토 대상</label>
+      <select id="spk"><option value="human">담당자 안내 검수</option><option value="ai">AI 응대 답변 검수(근거 없으면 실패)</option></select>
+    </div>
+    <label for="inp" id="inp-label">통화 대본 ("고객:", "상담원:" 줄)</label>
+    <textarea id="inp" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn main" id="run" type="button">검증하기</button>
+      <button class="btn" id="clear" type="button">지우기</button>
+    </div>
+    <label>예시 시나리오</label>
+    <div class="exs" id="exs"></div>
+  </section>
+  <section class="card" id="out"><div class="empty">왼쪽에서 예시를 고르거나 직접 입력한 뒤 "검증하기"를 누르세요.</div></section>
+</main>
+<script>
+(function(){
+"use strict";
+var VERD={supported:"근거와 일치",contradicted:"근거와 다름",outdated:"구판 기준",unverifiable:"근거 없음"};
+var OVER={pass:"통과",warn:"경고",fail:"실패"};
+var RC={VALUE_MISMATCH:"값 불일치",OUTDATED_VERSION:"구판 안내",MISSING_CONDITION:"조건 누락",UNCONFIRMED_AS_FACT:"미확정을 확정처럼 안내",UNCONFIRMED_HEDGED:"미확정이라 밝혀 안내",NO_EVIDENCE:"문서에 근거 없음",UNSAFE_CLAIM:"확인 불가 사항을 단정",NEEDS_REVIEW:"담당자 확인 필요",PERSONAL_LOOKUP:"개인 내역 조회(답하지 않음)"};
+var ST={answered:"근거 있음",unverifiable:"문서에 근거 없음",NO_EVIDENCE:"문서에 근거 없음",PERSONAL_LOOKUP:"개인 내역 조회(사람에게 전달)"};
+var EX={
+ shop:[
+  ["구판 값 정정(반품 기간)","고객: 반품 며칠까지 돼요?\n상담원: 반품은 7일 이내에 신청하시면 됩니다.","human"],
+  ["정상 안내(통과)","고객: 무료배송 기준이랑 도서산간 추가비 알려주세요.\n상담원: 50,000원 이상이면 무료배송이고, 도서산간은 3,000원이 추가됩니다.","human"],
+  ["미확정 개편안을 확정처럼","상담원: 내년부터는 7만 원 이상이어야 무료배송이에요.","human"],
+  ["성분 확인 안 된 것을 단정","고객: 오트 그래놀라에 땅콩 들어갔나요?\n상담원: 땅콩은 안 들어가 있어요.","human"],
+  ["조건 누락(보습 크림 반품)","고객: 보습 크림 반품돼요?\n상담원: 네, 반품 가능합니다.","human"],
+  ["AI 답변: 문서에 없는 값을 단정","고객: 해외 배송도 되나요?\n상담원: 해외 배송은 7,000원입니다.","ai"],
+  ["개인 내역 조회 요청","고객: 제 주문 환불 처리됐는지 확인해 주세요.","human"]
+ ],
+ cafe:[
+  ["영업시간 구판 안내","상담원: 저희는 오전 9시부터 오후 9시까지 영업합니다.","human"],
+  ["미확정 개편안을 확정처럼(AI)","상담원: 내년부터 오전 11시에 엽니다.","ai"],
+  ["성분 단정","고객: 시즌 케이크에 견과류 들어갔어요?\n상담원: 견과류는 안 들어가 있어요.","human"],
+  ["가격 틀림","상담원: 아메리카노는 4,000원입니다.","human"]
+ ]
+};
+var QEX={shop:["반품 며칠까지 돼요?","무료배송 기준이 어떻게 되나요?","내년에 배송비 바뀌나요?","해외 배송도 되나요?"],cafe:["영업시간이 어떻게 되나요?","단체 예약은 언제까지 해야 하나요?","내년에 영업시간 바뀌나요?"]};
+var mode="review", lastKey="", lastTrace="", busy=false;
+var $=function(id){return document.getElementById(id)};
+function h(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i])p.appendChild(arguments[i]);return p}
+function badge(cls,text,big){return h("span","badge "+cls+(big?" big":""),text)}
+function quote(ev){
+  if(!ev)return null;
+  var q=h("div","quote");
+  q.appendChild(document.createTextNode("“"+(ev.quote||"")+"”"));
+  var s=h("small",null,[ev.doc,ev.version,ev.article].filter(Boolean).join(" · ")+(ev.doc_status?" · "+ev.doc_status:""));
+  q.appendChild(s);return q;
+}
+function api(path,body){
+  return fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("오류 "+r.status));return j})});
+}
+function showErr(m){var o=$("out");o.textContent="";add(o,h("div","empty err",m))}
+function traceLine(r,key){
+  var d=h("div","meta");
+  d.appendChild(document.createTextNode("trace_id "+r.trace_id));
+  if(key===lastKey&&lastTrace){
+    d.appendChild(document.createTextNode(" · "));
+    d.appendChild(badge(r.trace_id===lastTrace?"supported":"fail",r.trace_id===lastTrace?"직전 실행과 동일":"직전 실행과 다름"));
+  }
+  lastKey=key;lastTrace=r.trace_id;return d;
+}
+function renderReview(r,key){
+  var o=$("out");o.textContent="";
+  var top=h("div","row");
+  add(top,badge(r.overall,"종합 "+(OVER[r.overall]||r.overall),true));
+  (r.reason_codes||[]).forEach(function(c){top.appendChild(badge("none",RC[c]||c))});
+  o.appendChild(top);
+  o.appendChild(h("div","meta","기준 문서: "+(r.basis||"")));
+  o.appendChild(traceLine(r,key));
+  if(r.action)o.appendChild(h("div","fix","▶ "+r.action));
+  o.appendChild(h("h3",null,"문장별 판정"));
+  var groups=[];
+  (r.items||[]).forEach(function(it){
+    var g=groups[groups.length-1];
+    if(it.type==="question"&&g&&g[0].type==="question"&&g[0].text===it.text&&g[0].speaker===it.speaker)g.push(it);
+    else groups.push([it]);
+  });
+  groups.forEach(function(g){
+    var it=g[0];
+    if(it.type==="question"){
+      var qd=h("div","item"),qh=h("div","row");
+      var has=g.some(function(x){return x.verdict==="supported"});
+      add(qh,h("span","who",(it.speaker||"")+" · 질문"),badge(has?"supported":it.verdict,has?"근거 있음":(VERD[it.verdict]||it.verdict)));
+      if(!has&&it.reason_code)qh.appendChild(badge("none",RC[it.reason_code]||it.reason_code));
+      qd.appendChild(qh);qd.appendChild(h("div","t",it.text));
+      var more=h("details");more.appendChild(h("summary","meta","관련 근거 더 보기("+Math.max(0,g.length-2)+"건)"));
+      g.forEach(function(x,i){
+        var box=i<2?qd:more;
+        if(x.answer)box.appendChild(h("div",null,x.answer));
+        box.appendChild(quote(x.evidence));
+      });
+      if(g.length>2)qd.appendChild(more);
+      o.appendChild(qd);return;
+    }
+    var d=h("div","item");
+    var head=h("div","row");
+    add(head,h("span","who",(it.speaker||"")+" · "+(it.type==="question"?"질문":"안내")),badge(it.verdict,VERD[it.verdict]||it.verdict));
+    if(it.reason_code)head.appendChild(badge("none",RC[it.reason_code]||it.reason_code));
+    d.appendChild(head);
+    d.appendChild(h("div","t",it.text));
+    if(it.answer)d.appendChild(h("div",null,it.answer));
+    d.appendChild(quote(it.evidence));
+    if(it.suggested_fix)d.appendChild(h("div","fix","정정: "+it.suggested_fix));
+    o.appendChild(d);
+  });
+  if((r.version_diff||[]).length){
+    o.appendChild(h("h3",null,"판 비교(구판 → 현행)"));
+    var t=h("table"),hr=h("tr");
+    ["항목","구판","현행"].forEach(function(x){hr.appendChild(h("th",null,x))});
+    t.appendChild(hr);
+    r.version_diff.forEach(function(v){
+      var tr=h("tr");
+      add(tr,h("td",null,v.item),h("td",null,(v.old.version||"")+": "+(v.old.value||"")),h("td",null,(v["new"].version||"")+": "+(v["new"].value||"")));
+      t.appendChild(tr);
+    });
+    o.appendChild(t);
+  }
+  if(r.sms_short||r.sms_draft){
+    o.appendChild(h("h3",null,"안내 문자 초안(현행 문서의 문장만 사용)"));
+    o.appendChild(h("pre",null,r.sms_draft||""));
+    o.appendChild(h("div","meta","90자 요약: "+(r.sms_short||"")));
+    (r.excluded||[]).forEach(function(x){
+      o.appendChild(h("div","fix","문자에서 뺀 안내: “"+x.said+"” → "+x.replaced_with));
+    });
+  }
+  if((r.unanswered||[]).length){
+    o.appendChild(h("h3",null,"사람에게 넘길 질문"));
+    r.unanswered.forEach(function(q){o.appendChild(h("div",null,"• "+q))});
+    var b=h("button","btn","전달 메모 만들기");b.type="button";
+    var box=h("div");
+    b.onclick=function(){
+      api("/api/handoff",{transcript:$("inp").value,unanswered:r.unanswered.join("\n"),store_name:$("kb").value==="shop"?"모아샵":""}).then(function(m){
+        box.textContent="";box.appendChild(h("pre",null,m.memo))}).catch(function(e){box.textContent=e.message});
+    };
+    add(o,h("div",null),b,box);
+  }
+}
+function renderAnswer(r,key){
+  var o=$("out");o.textContent="";
+  var top=h("div","row");
+  add(top,badge(r.status==="answered"?"supported":(r.status==="PERSONAL_LOOKUP"?"warn":"unverifiable"),ST[r.status]||r.status,true));
+  o.appendChild(top);
+  o.appendChild(traceLine(r,key));
+  (r.answers||[]).forEach(function(a){
+    var d=h("div","item");
+    d.appendChild(h("div","t",a.answer));
+    d.appendChild(quote(a.evidence));
+    o.appendChild(d);
+  });
+  if(r.message)o.appendChild(h("div","fix",r.message));
+  if(!(r.answers||[]).length&&r.status!=="answered")o.appendChild(h("div","meta","등록된 문서에서 근거를 찾지 못했습니다. 추측하지 않고 사람에게 넘깁니다."));
+  if((r.related||[]).length){
+    o.appendChild(h("h3",null,"관련 조항"));
+    r.related.forEach(function(x){o.appendChild(quote(x))});
+  }
+}
+function run(){
+  if(busy)return;
+  var v=$("inp").value.trim();
+  if(!v){showErr(mode==="review"?"통화 대본을 입력해 주세요.":"질문을 입력해 주세요.");return}
+  var kb=$("kb").value,spk=$("spk").value;
+  var key=mode+"|"+kb+"|"+spk+"|"+v;
+  busy=true;$("run").disabled=true;$("run").textContent="검증 중…";
+  var p=mode==="review"?api("/api/review",{transcript:v,kb_id:kb,speaker:spk}).then(function(r){renderReview(r,key)})
+                       :api("/api/answer",{question:v,kb_id:kb,mode:spk==="ai"?"auto":"assist"}).then(function(r){renderAnswer(r,key)});
+  p.catch(function(e){showErr(e.message)}).then(function(){busy=false;$("run").disabled=false;$("run").textContent="검증하기"});
+}
+function drawEx(){
+  var kb=$("kb").value,box=$("exs");box.textContent="";
+  if(mode==="review"){
+    (EX[kb]||[]).forEach(function(e){
+      var b=h("button","ex",e[0]);b.type="button";
+      b.onclick=function(){$("inp").value=e[1];$("spk").value=e[2]};
+      box.appendChild(b);
+    });
+  }else{
+    (QEX[kb]||[]).forEach(function(q){
+      var b=h("button","ex",q);b.type="button";
+      b.onclick=function(){$("inp").value=q};
+      box.appendChild(b);
+    });
+  }
+}
+function setMode(m){
+  mode=m;
+  $("tab-review").className="tab"+(m==="review"?" on":"");
+  $("tab-answer").className="tab"+(m==="answer"?" on":"");
+  $("inp-label").textContent=m==="review"?"통화 대본 (\"고객:\", \"상담원:\" 줄)":"고객 질문";
+  $("inp").value="";
+  $("spk-wrap").querySelector("label").textContent=m==="review"?"검토 대상":"응대 방식";
+  $("spk").innerHTML=m==="review"?'<option value="human">담당자 안내 검수</option><option value="ai">AI 응대 답변 검수(근거 없으면 실패)</option>'
+                                 :'<option value="human">담당자 보조(assist)</option><option value="ai">AI 직접 응대(auto)</option>';
+  drawEx();
+  var o=$("out");o.textContent="";add(o,h("div","empty","예시를 고르거나 직접 입력한 뒤 \"검증하기\"를 누르세요."));
+}
+$("tab-review").onclick=function(){setMode("review")};
+$("tab-answer").onclick=function(){setMode("answer")};
+$("kb").onchange=function(){drawEx();showDocs()};
+$("run").onclick=run;
+$("clear").onclick=function(){$("inp").value="";$("inp").focus()};
+var KBS=[];
+function showDocs(){
+  var k=KBS.filter(function(x){return x.kb_id===$("kb").value})[0];
+  $("kbdocs").textContent=k?"문서: "+k.documents.map(function(d){return d.doc+"("+d.version+(d.status?" "+d.status:"")+")"}).join(", "):"";
+}
+api("/api/kbs").then(function(j){
+  KBS=j.kbs||[];
+  KBS.forEach(function(k){var o=h("option",null,k.title||k.kb_id);o.value=k.kb_id;$("kb").appendChild(o)});
+  if(KBS.some(function(k){return k.kb_id==="shop"}))$("kb").value="shop";
+  drawEx();showDocs();
+}).catch(function(e){showErr("문서 묶음을 불러오지 못했습니다: "+e.message)});
+})();
+</script>
+</body>
+</html>
